@@ -38,6 +38,32 @@ export default function SubscriptionPage() {
 
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [cancelLoading, setCancelLoading] = useState(false);
+  const [cancelError, setCancelError] = useState("");
+
+  async function cancelRenewal() {
+    if (cancelLoading) return;
+    if (!window.confirm("هل تريد تسجيل طلب إلغاء التجديد التلقائي؟ ستبقى مزايا باقتك متاحة حتى نهاية الفترة المدفوعة.")) return;
+    setCancelLoading(true);
+    setCancelError("");
+    try {
+      const { data: { session }, error } = await supabase.auth.getSession();
+      if (error || !session) throw new Error("يرجى تسجيل الدخول مرة أخرى.");
+      const response = await fetch("/api/subscription/cancel", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      const result = await response.json();
+      if (!response.ok || !result.success) {
+        throw new Error(result.message || "تعذر تسجيل طلب الإلغاء.");
+      }
+      await loadSubscription();
+    } catch (error) {
+      setCancelError(error instanceof Error ? error.message : "تعذر تسجيل طلب الإلغاء.");
+    } finally {
+      setCancelLoading(false);
+    }
+  }
 
   const loadSubscription = useCallback(async () => {
     setLoading(true);
@@ -253,10 +279,10 @@ export default function SubscriptionPage() {
                 <SubscriptionDetail
                   dark={isPro}
                   icon={<CalendarDays size={20} />}
-                  title="موعد التجديد"
+                  title={isPro && subscription.cancel_at_period_end ? "نهاية الفترة المدفوعة" : "موعد التجديد"}
                   value={
                     isPro
-                      ? formatDate(subscription.current_period_end)
+                      ? (subscription.current_period_end ? formatDate(subscription.current_period_end) : "اشتراك دائم")
                       : "غير مطلوب"
                   }
                 />
@@ -282,15 +308,33 @@ export default function SubscriptionPage() {
 
                     <div>
                       <p className="text-sm font-black text-white">
-                        اشتراكك الاحترافي نشط
+                        {subscription.current_period_end && subscription.cancel_at_period_end
+                          ? "تم تسجيل طلب إلغاء التجديد"
+                          : "اشتراكك الاحترافي نشط"}
                       </p>
 
                       <p className="mt-1 text-sm leading-7 text-[#F5E9DC]/70">
-                        يمكنك استخدام جميع أدوات ومزايا ميثاق.
+                        {subscription.current_period_end && subscription.cancel_at_period_end
+                          ? `تستمر مزايا باقتك حتى ${formatDate(subscription.current_period_end)}.`
+                          : "يمكنك استخدام جميع أدوات ومزايا ميثاق."}
                       </p>
                     </div>
                   </div>
                 </div>
+              )}
+
+              {isPro && subscription.current_period_end && !subscription.cancel_at_period_end && (
+                <button
+                  type="button"
+                  disabled={cancelLoading}
+                  onClick={cancelRenewal}
+                  className="mt-4 w-full rounded-2xl border border-white/20 px-4 py-3 text-sm font-bold text-[#F5E9DC] transition hover:bg-white/10 disabled:opacity-50"
+                >
+                  {cancelLoading ? "جاري تسجيل الطلب..." : "إلغاء التجديد التلقائي"}
+                </button>
+              )}
+              {cancelError && (
+                <p role="alert" className="mt-3 text-sm text-red-200">{cancelError}</p>
               )}
             </div>
           </article>

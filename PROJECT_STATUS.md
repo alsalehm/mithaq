@@ -2651,3 +2651,101 @@ Password recovery and reset functionality is fully operational and verified on t
 Continue remaining launch preparation tasks and maintain the existing commercial beta readiness requirements.
 
 ---
+---
+
+## Session Update — 2026-12-13
+
+### Subscription Cancellation & Automatic Downgrade
+
+Status: Implemented and tested for non-provider subscriptions.
+
+### Completed
+
+- Updated subscription management logic.
+- Implemented automatic downgrade from Pro to Free
+  after the cancelled subscription period expires.
+- Enabled the pg_cron extension in Supabase.
+- Created a temporary scheduled job for testing.
+- Successfully verified automatic downgrade using
+  a test account.
+- Verified the Free plan in the local dashboard.
+- Removed the temporary scheduled test job.
+- Created the permanent database function:
+  public.downgrade_cancelled_subscriptions()
+- Restricted direct function execution permissions.
+- Configured the function with an empty search_path.
+- Explicitly excluded the founder account from
+  automatic subscription downgrade.
+- Created the permanent scheduled job:
+  mithaq-subscription-downgrade
+- Cron Job ID: 2
+- Execution frequency: Every minute.
+- Verified multiple successful scheduled executions.
+- Verified the founder subscription remains:
+  - Plan: Pro
+  - Status: active
+  - Expiration: NULL
+  - Cancellation: false
+
+### Downgrade Conditions
+
+Automatic downgrade applies only when:
+
+- The current plan is Pro.
+- The subscription status is active.
+- Cancellation at period end is enabled.
+- The subscription expiration date exists.
+- The subscription period has expired.
+- The account is not the founder account.
+- Payment provider fields are NULL.
+
+### Data Handling
+
+- The downgrade function updates subscription
+  information only.
+- Existing customers, contracts, and invoices
+  are not directly deleted by the function.
+- Founder lifetime Pro access remains protected
+  from this scheduled downgrade function.
+
+### Testing Results
+
+- Temporary automatic downgrade: PASSED.
+- Local Free plan display: PASSED.
+- Permanent database function execution: PASSED.
+- Permanent scheduled job execution: PASSED.
+- Founder subscription protection: PASSED.
+- Live payment cancellation: NOT TESTED.
+- Live recurring payment renewal: NOT TESTED.
+
+### Remaining Tasks
+
+After live payment provider activation:
+
+- Integrate real subscription cancellation.
+- Integrate recurring payment renewal.
+- Handle payment provider webhooks.
+- Handle failed renewal payments.
+- Extend automatic downgrade logic to eligible
+  payment-provider subscriptions.
+- Verify existing customer data remains accessible
+  according to Free plan permissions.
+- Perform complete production billing tests.
+
+### Current Project Stage
+
+Phase 8 — Final Launch Preparation.
+
+Commercial Beta and Public Launch remain pending.
+
+### Next Step
+
+- Commit and push local subscription code changes
+  and project documentation to GitHub.
+- Preserve the database function and scheduled job
+  definitions in version-controlled SQL migrations.
+- Continue remaining pre-launch tasks.
+
+Last Updated: 2026-12-13
+
+---
